@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Online Quiz (MCQ - Radio Options)</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background:#f9f9f9; }
+    .hidden { display: none; }
+    .question { margin-top: 12px; padding:10px; background:#fff; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,0.06); }
+    input[type="text"], select, textarea { width: 100%; padding: 8px; margin:6px 0; box-sizing:border-box; }
+    button { margin: 6px 6px 6px 0; padding: 8px 12px; cursor:pointer; border-radius:6px; border:0; background:#2b7cff; color:#fff; }
+    button.secondary { background:#666; }
+    .certificate { text-align: center; margin-top: 30px; color: green; }
+    .reattempt { text-align: center; margin-top: 30px; color: red; }
+    .admin-section { border: 1px solid #ccc; padding: 12px; margin-top: 20px; background:#fff; border-radius:6px; }
+    table { border-collapse: collapse; width: 100%; margin-top:10px; }
+    th, td { border:1px solid #ddd; padding:6px; text-align:left; }
+    th { background:#f0f0f0; }
+    nav button{ background:#444; margin-right:8px;}
+    .option { display:block; margin:6px 0; }
+    .footer-note { font-size:0.9em; color:#444; margin-top:18px; }
+  </style>
+</head>
+<body>
+
+<h2>📚 Online Quiz (MCQ) </h2>
+<nav>
+  <button onclick="showSection('student-section')">Student</button>
+  <button onclick="showSection('admin-login')">Admin</button>
+</nav>
+
+<!-- Student Section -->
+<div id="student-section">
+  <div id="login-page">
+    <h3>Enter Quiz</h3>
+    <input type="text" id="username" placeholder="Enter Name">
+    <select id="standard">
+      <option value="6">Standard 6</option>
+      <option value="7">Standard 7</option>
+      <option value="8">Standard 8</option>
+      <option value="9">Standard 9</option>
+      <option value="10">Standard 10</option>
+    </select>
+    <button onclick="startQuiz()">Start Quiz</button>
+    <p class="footer-note">Note: This version uses radio-button MCQs — select one option per question.</p>
+  </div>
+
+  <div id="quiz-page" class="hidden">
+    <h3>Quiz for <span id="display-username"></span> (Std <span id="display-standard"></span>)</h3>
+    <h4>Subject: <span id="level-name"></span></h4>
+    <div id="question-container"></div>
+    <div style="margin-top:10px;">
+      <button onclick="prevQuestion()">⬅ Previous</button>
+      <button onclick="nextQuestion()">Next ➡</button>
+      <button onclick="finishQuiz()" class="secondary">Submit Quiz</button>
+    </div>
+  </div>
+
+  <!-- Certificate Page -->
+  <div id="certificate-page" class="hidden certificate">
+    <h2>🎓 Certificate of Achievement 🎓</h2>
+    <p>Congratulations <b id="cert-username"></b>!</p>
+    <p>Your Score: <b id="cert-score"></b></p>
+    <p>Percentage: <b id="cert-percent"></b>%</p>
+  </div>
+
+  <!-- Reattempt Page -->
+  <div id="reattempt-page" class="hidden reattempt">
+    <h2>❌ Sorry <span id="reattempt-username"></span>!</h2>
+    <p>Your Score: <b id="reattempt-score"></b></p>
+    <p>Percentage: <b id="reattempt-percent"></b>%</p>
+    <p>You need at least 75% to pass.</p>
+    <button onclick="location.reload()">🔄 Reattempt Quiz</button>
+  </div>
+</div>
+
+<!-- Admin Login -->
+<div id="admin-login" class="hidden admin-section">
+  <h3>Admin Login</h3>
+  <input type="text" id="admin-user" placeholder="Username">
+  <input type="password" id="admin-pass" placeholder="Password">
+  <button onclick="adminLogin()">Login</button>
+</div>
+
+<!-- Admin Panel -->
+<div id="admin-panel" class="hidden admin-section">
+  <h3>Admin Panel</h3>
+  <button onclick="logoutAdmin()">Logout</button>
+  <button onclick="showAddForm()">+ Add Question</button>
+  <div id="add-form" class="hidden" style="margin-top:10px;">
+    <h4 id="form-title">Add Question</h4>
+    <select id="aq-standard">
+      <option value="6">6</option><option value="7">7</option>
+      <option value="8">8</option><option value="9">9</option>
+      <option value="10">10</option>
+    </select>
+    <select id="aq-subject">
+      <option>GK</option><option>Social</option><option>Science</option><option>Maths</option><option>English</option>
+    </select>
+    <textarea id="aq-q" placeholder="Enter question"></textarea>
+    <input type="text" id="aq-a" placeholder="Enter correct answer (text)">
+    <input type="text" id="aq-o1" placeholder="Option 1">
+    <input type="text" id="aq-o2" placeholder="Option 2">
+    <input type="text" id="aq-o3" placeholder="Option 3">
+    <input type="text" id="aq-o4" placeholder="Option 4">
+    <button onclick="saveQuestion()">Save</button>
+    <button onclick="hideAddForm()">Cancel</button>
+  </div>
+
+  <h4 style="margin-top:12px;">Question Bank</h4>
+  <input type="text" id="search-box" placeholder="🔍 Search questions..." onkeyup="renderQuestions()">
+  <select id="filter-std" onchange="renderQuestions()">
+    <option value="">All Standards</option>
+    <option value="6">6</option>
+    <option value="7">7</option>
+    <option value="8">8</option>
+    <option value="9">9</option>
+    <option value="10">10</option>
+  </select>
+  <select id="filter-sub" onchange="renderQuestions()">
+    <option value="">All Subjects</option>
+    <option>GK</option>
+    <option>Social</option>
+    <option>Science</option>
+    <option>Maths</option>
+    <option>English</option>
+  </select>
+  <div id="question-list"></div>
+
+  <h4>Student Results</h4>
+  <button onclick="clearResults()">🗑 Clear All Results</button>
+  <div id="result-list"></div>
+</div>
+
+<script>
+/* ===============================
+   ADMIN CREDENTIALS (DEMO)
+   =============================== */
+const ADMIN_USER="admin", ADMIN_PASS="admin123";
+const topics=['GK','Social','Science','Maths','English'];
+
+/* ===============================
+   QUIZ BANK
+   =============================== */
+let quizBank={
+  '6': {
+  GK: [
+    { q: "What is the capital of India?", options: ["New Delhi","Mumbai","Kolkata","Chennai"], a: "New Delhi" },
+    { q: "How many continents are there?", options: ["5","6","7","8"], a: "7" },
+    { q: "Which day is celebrated as World Environment Day?", options: ["June 5","April 22","March 21","July 11"], a: "June 5" },
+    { q: "Name the largest ocean.", options: ["Atlantic","Indian","Pacific Ocean","Arctic"], a: "Pacific Ocean" },
+    { q: "Who is known as the Father of our Nation?", options: ["Mahatma Gandhi","Jawaharlal Nehru","Subhash Chandra Bose","Dr. B.R. Ambedkar"], a: "Mahatma Gandhi" },
+    { q: "Which country gifted the Taj Mahal to India?", options: ["None","Afghanistan","Persia","England"], a: "None" },
+    { q: "What is the national animal of India?", options: ["Bengal Tiger","Elephant","Lion","Leopard"], a: "Bengal Tiger" },
+    { q: "Name the first Indian to win an Olympic gold medal.", options: ["Abhinav Bindra","Milkha Singh","P.T. Usha","K.D. Jadhav"], a: "Abhinav Bindra" },
+    { q: "Who was the first man on the moon?", options: ["Neil Armstrong","Buzz Aldrin","Yuri Gagarin","Michael Collins"], a: "Neil Armstrong" },
+    { q: "Which planet is known as the Blue Planet?", options: ["Earth","Venus","Mars","Jupiter"], a: "Earth" }
+  ],
+
+  Social: [
+    { q: "Who was the first President of India?", options: ["Dr. Rajendra Prasad","S. Radhakrishnan","Dr. Zakir Hussain","Jawaharlal Nehru"], a: "Dr. Rajendra Prasad" },
+    { q: "Name the river that flows through Delhi.", options: ["Yamuna","Ganga","Godavari","Kaveri"], a: "Yamuna" },
+    { q: "Which metal is India’s largest producer of?", options: ["Iron Ore","Copper","Bauxite","Manganese"], a: "Iron Ore" },
+    { q: "In which year did India gain independence?", options: ["1942","1947","1950","1952"], a: "1947" },
+    { q: "What is the currency of India?", options: ["Rupee","Dollar","Pound","Yen"], a: "Rupee" },
+    { q: "Mount Abu is located in which state?", options: ["Rajasthan","Gujarat","Maharashtra","Madhya Pradesh"], a: "Rajasthan" },
+    { q: "Who founded the Mughal Empire in India?", options: ["Babur","Akbar","Aurangzeb","Shah Jahan"], a: "Babur" },
+    { q: "Name the southernmost point of India.", options: ["Kanyakumari","Indira Point","Pamban","Nicobar"], a: "Kanyakumari" },
+    { q: "Which desert is in western India?", options: ["Thar Desert","Sahara Desert","Kalahari","Gobi"], a: "Thar Desert" },
+    { q: "Name the national bird of India.", options: ["Peacock","Parrot","Sparrow","Eagle"], a: "Peacock" }
+  ],
+
+  Science: [
+    { q: "What do plants need for photosynthesis?", options: ["Sunlight","Oxygen","Carbon Monoxide","Coal"], a: "Sunlight" },
+    { q: "What is the boiling point of water?", options: ["100°C","90°C","80°C","120°C"], a: "100°C" },
+    { q: "Which gas do plants release?", options: ["Oxygen","Carbon Dioxide","Nitrogen","Hydrogen"], a: "Oxygen" },
+    { q: "What is H2O commonly known as?", options: ["Water","Salt","Acid","Sugar"], a: "Water" },
+    { q: "Which part of the plant conducts photosynthesis?", options: ["Leaf","Root","Stem","Flower"], a: "Leaf" },
+    { q: "What is the chemical name of salt?", options: ["Sodium Chloride","Potassium Iodide","Calcium Carbonate","Magnesium Sulfate"], a: "Sodium Chloride" },
+    { q: "Which organ pumps blood in our body?", options: ["Heart","Lungs","Kidney","Brain"], a: "Heart" },
+    { q: "What is the freezing point of water?", options: ["0°C","10°C","32°C","100°C"], a: "0°C" },
+    { q: "What force pulls us toward the earth?", options: ["Gravity","Magnetism","Friction","Pressure"], a: "Gravity" },
+    { q: "Name the force that allows objects to fall.", options: ["Gravity","Centrifugal","Tension","Inertia"], a: "Gravity" }
+  ],
+
+  Maths: [
+    { q: "What is 12 × 5?", options: ["60","50","70","55"], a: "60" },
+    { q: "What is half of 100?", options: ["50","40","25","75"], a: "50" },
+    { q: "What is 15 + 25?", options: ["40","30","50","45"], a: "40" },
+    { q: "What is the value of 9 × 9?", options: ["81","72","99","90"], a: "81" },
+    { q: "What is 100 ÷ 10?", options: ["10","20","15","25"], a: "10" },
+    { q: "What is the square of 7?", options: ["49","56","14","21"], a: "49" },
+    { q: "What is 8 × 8?", options: ["64","56","72","81"], a: "64" },
+    { q: "What is 45 – 15?", options: ["30","20","25","15"], a: "30" },
+    { q: "What is 5³ (5 cubed)?", options: ["125","25","100","150"], a: "125" },
+    { q: "What is 18 ÷ 2?", options: ["9","8","6","10"], a: "9" }
+  ],
+
+  English: [
+    { q: "Choose the noun: 'The cat sleeps.'", options: ["Cat","Sleeps","The","She"], a: "Cat" },
+    { q: "Opposite of 'cold'?", options: ["Hot","Warm","Cool","Freeze"], a: "Hot" },
+    { q: "Find the verb: 'She runs fast.'", options: ["Runs","She","Fast","Slow"], a: "Runs" },
+    { q: "Plural of 'book'?", options: ["Books","Bookes","Book","Booking"], a: "Books" },
+    { q: "What is an adjective in 'a tall tree'?", options: ["Tall","Tree","A","Wood"], a: "Tall" },
+    { q: "Synonym of 'happy'?", options: ["Joyful","Sad","Angry","Tired"], a: "Joyful" },
+    { q: "What is a pronoun?", options: ["He, She, It, They","Cat","Run","House"], a: "He, She, It, They" },
+    { q: "Opposite of 'small'?", options: ["Large","Tiny","Thin","Short"], a: "Large" },
+    { q: "Choose the adverb: 'He runs quickly.'", options: ["Quickly","He","Runs","Fast"], a: "Quickly" },
+    { q: "Plural of 'child'?", options: ["Children","Childs","Child","Childrens"], a: "Children" }
+  ]
+}
+};
+
+if(localStorage.getItem("quizBank")) {
+  try { quizBank = JSON.parse(localStorage.getItem("quizBank")); } catch(e){}
+}
+
+/* ===============================
+   Runtime state
+   =============================== */
+let username="", standard="", level=0, qIndex=0, score=0, shuffledQuiz={};
+let studentAnswers = {};
+
+/* ===============================
+   Helpers
+   =============================== */
+function showSection(id){
+  ['student-section','admin-login','admin-panel'].forEach(s=>{
+    const el=document.getElementById(s);
+    if(el) el.classList.add('hidden');
+  });
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+}
+
+/* ===============================
+   Quiz functions
+   =============================== */
+function prepareShuffledQuiz(){
+  shuffledQuiz = {};
+  topics.forEach(t=>{
+    const qList = (quizBank[standard] && quizBank[standard][t]) ? quizBank[standard][t].map(q=>{
+      if(!q.options || q.options.length<4){
+        q.options=[q.a,"Option1","Option2","Option3"];
+        shuffle(q.options);
+      }
+      return q;
+    }) : [];
+    shuffle(qList);
+    shuffledQuiz[t]=qList;
+  });
+}
+
+function startQuiz(){
+  username=document.getElementById('username').value.trim();
+  standard=document.getElementById('standard').value;
+  if(!username) return alert("Enter name");
+  score=0; level=0; qIndex=0; studentAnswers={};
+  prepareShuffledQuiz();
+  document.getElementById('login-page').classList.add('hidden');
+  document.getElementById('quiz-page').classList.remove('hidden');
+  document.getElementById('display-username').textContent=username;
+  document.getElementById('display-standard').textContent=standard;
+  loadQ();
+}
+
+function loadQ(){
+  const topic = topics[level];
+  const arr = shuffledQuiz[topic] || [];
+  if(!arr.length){ document.getElementById('question-container').innerHTML=`<p>No questions in ${topic}.</p>`; return; }
+  const item = arr[qIndex];
+  const saved = studentAnswers[topic]?.[qIndex] || "";
+  let html=`<div class="question"><p><b>Q${qIndex+1}:</b> ${item.q}</p>`;
+  item.options.forEach((opt, idx)=>{
+    const checked=(saved===opt)?"checked":"";
+    html+=`<label class="option"><input type="radio" name="answer" value="${opt}" ${checked} onchange="saveCurrentAnswer()"> ${opt}</label>`;
+  });
+  html+=`</div>`;
+  document.getElementById('question-container').innerHTML=html;
+}
+
+function saveCurrentAnswer(){
+  const topic=topics[level];
+  const radios=document.getElementsByName('answer');
+  let sel=""; for(const r of radios) if(r.checked) sel=r.value;
+  if(!studentAnswers[topic]) studentAnswers[topic]={};
+  studentAnswers[topic][qIndex]=sel;
+}
+
+function nextQuestion(){
+  saveCurrentAnswer(); qIndex++;
+  if(qIndex >= (shuffledQuiz[topics[level]]||[]).length){
+    qIndex=0; level++;
+    if(level>=topics.length) return finishQuiz();
+  }
+  loadQ();
+}
+function prevQuestion(){
+  saveCurrentAnswer(); qIndex--;
+  if(qIndex<0){ level=Math.max(0,level-1); qIndex=(shuffledQuiz[topics[level]]||[]).length-1; }
+  if(qIndex<0) qIndex=0;
+  loadQ();
+}
+
+function finishQuiz(){
+  saveCurrentAnswer();
+  const total=topics.reduce((s,t)=>s+(shuffledQuiz[t]?shuffledQuiz[t].length:0),0);
+  score=0;
+  topics.forEach(t=>{
+    (shuffledQuiz[t]||[]).forEach((item,idx)=>{
+      if((studentAnswers[t]?.[idx]||"").toLowerCase()===item.a.toLowerCase()) score++;
+    });
+  });
+  const pct=total?((score/total)*100).toFixed(2):0;
+  document.getElementById('quiz-page').classList.add('hidden');
+  if(pct>=75){
+    document.getElementById('certificate-page').classList.remove('hidden');
+    document.getElementById('cert-username').textContent=username;
+    document.getElementById('cert-score').textContent=score;
+    document.getElementById('cert-percent').textContent=pct;
+  } else {
+    document.getElementById('reattempt-page').classList.remove('hidden');
+    document.getElementById('reattempt-username').textContent=username;
+    document.getElementById('reattempt-score').textContent=score;
+    document.getElementById('reattempt-percent').textContent=pct;
+  }
+  let results=JSON.parse(localStorage.getItem("quizResults")||"[]");
+  results.push({name:username,std:standard,score:score,percent:pct,date:new Date().toLocaleString()});
+  localStorage.setItem("quizResults",JSON.stringify(results));
+}
+
+/* ===============================
+   Admin functions
+   =============================== */
+function adminLogin(){
+  const u=document.getElementById('admin-user').value.trim();
+  const p=document.getElementById('admin-pass').value;
+  if(u===ADMIN_USER && p===ADMIN_PASS){
+    showSection('admin-panel'); renderQuestions(); renderResults();
+  } else alert("Invalid credentials");
+}
+function logoutAdmin(){ showSection('student-section'); }
+function showAddForm(){ document.getElementById('add-form').classList.remove('hidden'); }
+function hideAddForm(){ document.getElementById('add-form').classList.add('hidden'); }
+
+function saveQuestion(){
+  const std=document.getElementById('aq-standard').value;
+  const sub=document.getElementById('aq-subject').value;
+  const q=document.getElementById('aq-q').value.trim();
+  const a=document.getElementById('aq-a').value.trim();
+  const o1=document.getElementById('aq-o1').value.trim();
+  const o2=document.getElementById('aq-o2').value.trim();
+  const o3=document.getElementById('aq-o3').value.trim();
+  const o4=document.getElementById('aq-o4').value.trim();
+  if(!q||!a) return alert("Question and answer required.");
+  if(!quizBank[std]) quizBank[std]={GK:[],Social:[],Science:[],Maths:[],English:[]};
+  const newQ={q:q,a:a,options:[o1,o2,o3,o4].filter(x=>x)};
+  quizBank[std][sub].push(newQ);
+  localStorage.setItem("quizBank",JSON.stringify(quizBank));
+  hideAddForm(); renderQuestions();
+}
+
+function renderQuestions(){
+  const div=document.getElementById('question-list'); div.innerHTML="";
+  const search=document.getElementById("search-box")?.value.toLowerCase()||"";
+  const fStd=document.getElementById("filter-std")?.value||"";
+  const fSub=document.getElementById("filter-sub")?.value||"";
+  for(const std in quizBank){
+    if(fStd&&std!==fStd) continue;
+    let html=`<h4>Standard ${std}</h4><table><tr><th>Subject</th><th>Q</th><th>A</th><th>Actions</th></tr>`;
+    for(const sub in quizBank[std]){
+      if(fSub&&sub!==fSub) continue;
+      quizBank[std][sub].forEach((it,idx)=>{
+        if(search&&!it.q.toLowerCase().includes(search)&&!it.a.toLowerCase().includes(search)) return;
+        html+=`<tr>
+          <td>${sub}</td><td>${it.q}</td><td>${it.a}</td>
+          <td>
+            <button onclick="editQuestion('${std}','${sub}',${idx})">✏️</button>
+            <button onclick="deleteQuestion('${std}','${sub}',${idx})">🗑</button>
+          </td>
+        </tr>`;
+      });
+    }
+    html+="</table>"; div.innerHTML+=html;
+  }
+}
+
+function deleteQuestion(std,sub,idx){
+  if(confirm("Delete this question?")){
+    quizBank[std][sub].splice(idx,1);
+    localStorage.setItem("quizBank",JSON.stringify(quizBank));
+    renderQuestions();
+  }
+}
+
+function editQuestion(std,sub,idx){
+  const qObj=quizBank[std][sub][idx];
+  const newQ=prompt("Edit Question:",qObj.q);
+  const newA=prompt("Edit Correct Answer:",qObj.a);
+  const o1=prompt("Edit Option 1:",qObj.options?qObj.options[0]:"");
+  const o2=prompt("Edit Option 2:",qObj.options?qObj.options[1]:"");
+  const o3=prompt("Edit Option 3:",qObj.options?qObj.options[2]:"");
+  const o4=prompt("Edit Option 4:",qObj.options?qObj.options[3]:"");
+  if(newQ!==null&&newA!==null){
+    quizBank[std][sub][idx]={q:newQ,a:newA,options:[o1,o2,o3,o4].filter(x=>x)};
+    localStorage.setItem("quizBank",JSON.stringify(quizBank));
+    renderQuestions();
+  }
+}
+
+/* ===============================
+   Results
+   =============================== */
+function renderResults(){
+  const div=document.getElementById('result-list');
+  let res=JSON.parse(localStorage.getItem("quizResults")||"[]");
+  if(res.length===0){div.innerHTML="<p>No results yet.</p>";return;}
+  let html="<table><tr><th>Name</th><th>Std</th><th>Score</th><th>%</th><th>Date</th></tr>";
+  res.forEach(r=>{html+=`<tr><td>${r.name}</td><td>${r.std}</td><td>${r.score}</td><td>${r.percent}</td><td>${r.date}</td></tr>`;});
+  html+="</table>"; div.innerHTML=html;
+}
+function clearResults(){
+  if(confirm("Clear all results?")){localStorage.removeItem("quizResults"); renderResults();}
+}
+
+showSection('student-section');
+</script>
+</body>
+</html>
